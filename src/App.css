@@ -1,0 +1,44 @@
+
+.container {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+h1 {
+  color: #173e70;
+}
+
+.company-list {
+  display: grid;
+  gap: 16px;
+}
+
+.company-card {
+  background-color: white;
+  border: 1px solid #dce2eb;
+  border-radius: 12px;
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+
+.company-card h3 {
+  margin-top: 0;
+  color: #173e70;
+}
+
+.company-card p {
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 6px 0;
+}
+
+@media (max-width: 600px) {
+  .container {
+    padding: 16px;
+  }
+
+  .company-card {
+    padding: 16px;
+  }
+}
