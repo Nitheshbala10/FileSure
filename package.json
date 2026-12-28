@@ -1,21 +1,21 @@
 {
   "name": "filesure",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
- "scripts": {
-  "dev": "vite",
-  "build": "tsc -b && vite build",
-  "lint": "eslint .",
-  "preview": "vite preview",
-  "test": "vitest run",
-  "test:watch": "vitest",
-  "test:coverage": "vitest run --coverage",
-  "test:e2e": "playwright test",
-  "test:e2e:ui": "playwright test --ui",
-  "test:e2e:report": "playwright show-report",
-  "test:all": "npm run lint && npm run build && npm run test:coverage && npm run test:e2e"
-},
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "eslint .",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:report": "playwright show-report",
+    "test:all": "npm run lint && npm run build && npm run test:coverage && npm run test:e2e"
+  },
   "dependencies": {
     "fuse.js": "^7.5.0",
     "lucide-react": "^1.96.0",
