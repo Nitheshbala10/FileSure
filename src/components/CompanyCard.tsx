@@ -1,77 +1,207 @@
 
-import type { SearchResult } from "../types/search";
+import {
+  Building2,
+  CalendarDays,
+  MapPin,
+  IndianRupee,
+  History,
+  Search,
+} from "lucide-react";
+
+import type {
+  SearchResult,
+} from "../types/search";
+
+import {
+  formatCurrency,
+  formatDate,
+} from "../utils/formatters";
+
+import StatusBadge from "./StatusBadge";
+
+import HighlightedText from "./HighlightedText";
 
 interface CompanyCardProps {
   result: SearchResult;
+  query: string;
 }
 
 export default function CompanyCard({
   result,
+  query,
 }: CompanyCardProps) {
-  const { company, matchedField, matchType } = result;
 
-  const formattedCapital =
-    company.paid_up_capital_inr.toLocaleString("en-IN", {
-      style: "currency",
-      currency: "INR",
-      maximumFractionDigits: 0,
-    });
+  const { company } = result;
+
+  function getMatchLabel(): string {
+
+    if (result.matchType === "browse") {
+      return "";
+    }
+
+    if (result.matchType === "fuzzy") {
+      return "Approximate match";
+    }
+
+    if (result.matchedField === "old_name") {
+      return "Previous name match";
+    }
+
+    if (
+      result.matchedField === "company_number"
+    ) {
+      return "Company number match";
+    }
+
+    return "Company name match";
+  }
+
+  const matchLabel = getMatchLabel();
 
   return (
-    <article className="company-card">
-      <div className="company-header">
-        <h3>{company.name}</h3>
 
-        <span
-          className={
-            company.status === "Active"
-              ? "status status-active"
-              : "status status-inactive"
-          }
-        >
-          {company.status}
-        </span>
+    <article
+      className="company-card"
+      aria-label={company.name}
+    >
+
+      <div className="company-card-header">
+
+        <div className="company-identity">
+
+          <div className="company-icon">
+
+            <Building2
+              size={24}
+              aria-hidden="true"
+            />
+
+          </div>
+
+          <div className="company-title-group">
+
+            <h3 className="company-name">
+
+              <HighlightedText
+                text={company.name}
+                query={query}
+              />
+
+            </h3>
+
+            <p className="company-number">
+
+              <HighlightedText
+                text={company.company_number}
+                query={query}
+              />
+
+            </p>
+
+          </div>
+
+        </div>
+
+        <StatusBadge
+          status={company.status}
+        />
+
       </div>
-
-      <p className="company-number">
-        {company.company_number}
-      </p>
 
       {company.old_name && (
-        <p>Formerly: {company.old_name}</p>
+
+        <div className="previous-name">
+
+          <History
+            size={16}
+            aria-hidden="true"
+          />
+
+          <span>
+
+            <strong>Formerly: </strong>
+
+            <HighlightedText
+              text={company.old_name}
+              query={query}
+            />
+
+          </span>
+
+        </div>
+
       )}
 
-      <div className="company-details">
-        <p>
-          <strong>State:</strong> {company.state}
-        </p>
+      {matchLabel && (
 
-        <p>
-          <strong>Incorporated:</strong>{" "}
-          {company.incorporated}
-        </p>
+        <div className="match-indicator">
 
-        <p>
-          <strong>Paid-up Capital:</strong>{" "}
-          {formattedCapital}
-        </p>
-      </div>
+          <Search
+            size={13}
+            aria-hidden="true"
+          />
 
-      {matchType === "fuzzy" ? (
-        <div className="fuzzy-match-label">
-          {matchedField === "old_name"
-            ? "Approximate match to previous name"
-            : "Approximate company name match"}
+          {matchLabel}
+
         </div>
-      ) : matchedField === "old_name" ? (
-        <p className="match-information">
-          Matched previous company name
-        </p>
-      ) : matchedField === "company_number" ? (
-        <p className="match-information">
-          Matched company number
-        </p>
-      ) : null}
+
+      )}
+
+      <dl className="company-details">
+
+        <div className="company-detail">
+
+          <dt>
+            <MapPin
+              size={15}
+              aria-hidden="true"
+            />
+
+            Registration state
+          </dt>
+
+          <dd>{company.state}</dd>
+
+        </div>
+
+        <div className="company-detail">
+
+          <dt>
+            <CalendarDays
+              size={15}
+              aria-hidden="true"
+            />
+
+            Incorporated
+          </dt>
+
+          <dd>
+            {formatDate(company.incorporated)}
+          </dd>
+
+        </div>
+
+        <div className="company-detail">
+
+          <dt>
+            <IndianRupee
+              size={15}
+              aria-hidden="true"
+            />
+
+            Paid-up capital
+          </dt>
+
+          <dd>
+            {formatCurrency(
+              company.paid_up_capital_inr
+            )}
+          </dd>
+
+        </div>
+
+      </dl>
+
     </article>
   );
 }

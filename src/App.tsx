@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 
 import type { Company } from "./types/company";
@@ -8,30 +7,20 @@ import type {
   SortOption,
 } from "./types/filter";
 
-import {
-  loadCompanies,
-} from "./services/companyService";
+import { loadCompanies } from "./services/companyService";
 
-import {
-  useCompanySearch,
-} from "./hooks/useCompanySearch";
+import { useCompanySearch } from "./hooks/useCompanySearch";
+import { useCompanyFilters } from "./hooks/useCompanyFilters";
 
-import {
-  useCompanyFilters,
-} from "./hooks/useCompanyFilters";
-
+import PageHeader from "./components/PageHeader";
+import DirectoryStats from "./components/DirectoryStats";
+import CompanyCardSkeleton from "./components/CompanyCardSkeleton";
 import SearchBar from "./components/SearchBar";
-
 import CompanyCard from "./components/CompanyCard";
-
 import EmptyState from "./components/EmptyState";
-
 import SearchSuggestion from "./components/SearchSuggestion";
-
 import FilterBar from "./components/FilterBar";
-
 import ActiveFilters from "./components/ActiveFilters";
-
 import FilteredEmptyState from "./components/FilteredEmptyState";
 
 import "./App.css";
@@ -39,18 +28,14 @@ import "./App.css";
 const PAGE_SIZE = 20;
 
 function App() {
-
   const [companies, setCompanies] =
     useState<Company[]>([]);
 
-  const [loading, setLoading] =
-    useState(true);
+  const [loading, setLoading] = useState(true);
 
-  const [error, setError] =
-    useState("");
+  const [error, setError] = useState("");
 
-  const [attempt, setAttempt] =
-    useState(0);
+  const [attempt, setAttempt] = useState(0);
 
   const [visibleCount, setVisibleCount] =
     useState(PAGE_SIZE);
@@ -69,7 +54,6 @@ function App() {
   // Step 2: Filter and sort search results.
 
   const {
-
     filters,
     facets,
     results,
@@ -85,14 +69,12 @@ function App() {
     hasFilteredOutResults,
 
     totalSearchResults,
-
   } = useCompanyFilters(
     companies,
     searchResults
   );
 
-  // Step 3: Calculate match information
-  // using the filtered results.
+  // Step 3: Calculate fuzzy match information.
 
   const fuzzyMatchCount = results.filter(
     result => result.matchType === "fuzzy"
@@ -108,13 +90,12 @@ function App() {
     fuzzyMatchCount > 0 &&
     directMatchCount === 0;
 
-  // Find the strongest visible fuzzy match
-  // regardless of the selected sorting option.
+  // Find the strongest fuzzy match regardless
+  // of the selected sorting option.
 
   const topFuzzyResult = results.reduce<
     (typeof results)[number] | undefined
   >((best, result) => {
-
     if (result.matchType !== "fuzzy") {
       return best;
     }
@@ -124,49 +105,38 @@ function App() {
     }
 
     return best;
-
   }, undefined);
 
   const suggestedName =
     topFuzzyResult?.matchedField === "old_name"
-
       ? topFuzzyResult.company.old_name ??
         topFuzzyResult.company.name
-
       : topFuzzyResult?.company.name ?? "";
 
   // Load the CSV dataset.
 
   useEffect(() => {
-
     let cancelled = false;
 
     async function initializeData() {
-
       setLoading(true);
       setError("");
 
       try {
-
         const data = await loadCompanies();
 
         if (!cancelled) {
           setCompanies(data);
         }
-
       } catch (error) {
-
         if (!cancelled) {
-
           setError(
             error instanceof Error
               ? error.message
               : "Something went wrong"
           );
         }
-
       } finally {
-
         if (!cancelled) {
           setLoading(false);
         }
@@ -178,397 +148,374 @@ function App() {
     return () => {
       cancelled = true;
     };
-
   }, [attempt]);
 
   // Search event handlers.
 
   function handleQueryChange(value: string) {
-
     setQuery(value);
-
     setVisibleCount(PAGE_SIZE);
   }
 
   function handleClearSearch() {
-
     clearSearch();
-
     setVisibleCount(PAGE_SIZE);
   }
 
   // Filter event handlers.
 
   function handleStateChange(state: string) {
-
     setState(state);
-
     setVisibleCount(PAGE_SIZE);
   }
 
   function handleStatusChange(
     status: CompanyFilters["status"]
   ) {
-
     setStatus(status);
-
     setVisibleCount(PAGE_SIZE);
   }
 
-  function handleSortChange(
-    sortBy: SortOption
-  ) {
-
+  function handleSortChange(sortBy: SortOption) {
     setSortBy(sortBy);
-
     setVisibleCount(PAGE_SIZE);
   }
 
   function handleResetFilters() {
-
     resetFilters();
-
     setVisibleCount(PAGE_SIZE);
   }
 
   function handleResetAll() {
-
     clearSearch();
-
     resetFilters();
-
     setVisibleCount(PAGE_SIZE);
   }
 
   // Loading state.
 
   if (loading) {
-
     return (
+      <>
+        <PageHeader />
 
-      <main className="container">
+        <main
+          className="container"
+          aria-busy="true"
+        >
+          <section className="hero">
+            <p className="eyebrow">
+              Company intelligence
+            </p>
 
-        <h1>FileSure</h1>
+            <h1>Find the right company.</h1>
 
-        <p role="status">
-          Loading company data...
-        </p>
+            <p role="status">
+              Loading company directory...
+            </p>
+          </section>
 
-      </main>
+          <div className="company-list">
+            {[0, 1, 2].map(index => (
+              <CompanyCardSkeleton key={index} />
+            ))}
+          </div>
+        </main>
+      </>
     );
   }
 
   // Dataset error state.
 
   if (error) {
-
     return (
+      <>
+        <PageHeader />
 
-      <main className="container">
+        <main className="container">
+          <section className="empty-state">
+            <h1>Unable to load company data</h1>
 
-        <h1>FileSure</h1>
+            <p role="alert">{error}</p>
 
-        <p role="alert">
-          Unable to load company data.
-        </p>
+            <p>
+              Please try loading the directory again.
+            </p>
 
-        <p>{error}</p>
-
-        <button
-          type="button"
-          onClick={() => setAttempt(a => a + 1)}
-        >
-          Try again
-        </button>
-
-      </main>
+            <button
+              type="button"
+              onClick={() => setAttempt(a => a + 1)}
+            >
+              Try again
+            </button>
+          </section>
+        </main>
+      </>
     );
   }
 
   // Main application.
 
   return (
+    <>
+      <PageHeader />
 
-    <main className="container">
+      <main className="container">
 
-      <header className="page-header">
+        {/* Hero section */}
 
-        <h1>FileSure</h1>
+        <section className="hero">
+          <p className="eyebrow">
+            Company intelligence
+          </p>
 
-        <p>Intelligent Company Search</p>
+          <h1>Find the right company.</h1>
 
-      </header>
+          <p className="hero-description">
+            Search registered companies by name,
+            previous name or company number.
+            Refine your results using state and
+            company status.
+          </p>
+        </section>
 
-      <section className="search-panel">
+        {/* Directory statistics */}
 
-        <h2>Find a company</h2>
+        <DirectoryStats companies={companies} />
 
-        <SearchBar
-          query={query}
-          onChange={handleQueryChange}
-          onClear={handleClearSearch}
-          isQueryTooLong={isQueryTooLong}
-        />
+        {/* Search and filter panel */}
 
-        <FilterBar
+        <section
+          className="search-panel"
+          aria-label="Search and filter companies"
+        >
+          <h2>Search companies</h2>
 
-          filters={filters}
+          <SearchBar
+            query={query}
+            onChange={handleQueryChange}
+            onClear={handleClearSearch}
+            isQueryTooLong={isQueryTooLong}
+          />
 
-          facets={facets}
+          <p className="search-help">
+            Supports company names, previous names,
+            company numbers and spelling variations.
+          </p>
 
-          activeFilterCount={activeFilterCount}
+          <FilterBar
+            filters={filters}
+            facets={facets}
+            activeFilterCount={activeFilterCount}
+            hasCustomSort={hasCustomSort}
+            onStateChange={handleStateChange}
+            onStatusChange={handleStatusChange}
+            onSortChange={handleSortChange}
+            onReset={handleResetFilters}
+            disabled={isQueryTooLong}
+          />
 
-          hasCustomSort={hasCustomSort}
+          <ActiveFilters
+            filters={filters}
+            onRemoveState={() =>
+              handleStateChange("all")
+            }
+            onRemoveStatus={() =>
+              handleStatusChange("all")
+            }
+            onReset={handleResetFilters}
+          />
+        </section>
 
-          onStateChange={handleStateChange}
+        {/* Search results */}
 
-          onStatusChange={handleStatusChange}
+        <section
+          className="results-section"
+          aria-labelledby="results-title"
+        >
+          <div className="results-toolbar">
 
-          onSortChange={handleSortChange}
+            <div className="results-header">
 
-          onReset={handleResetFilters}
+              <h2 id="results-title">
+                {isEmptyQuery && !hasActiveFilters
+                  ? "Browse companies"
+                  : "Company results"}
+              </h2>
 
-          disabled={isQueryTooLong}
+              <div role="status">
 
-        />
-
-        <ActiveFilters
-
-          filters={filters}
-
-          onRemoveState={() =>
-            handleStateChange("all")
-          }
-
-          onRemoveStatus={() =>
-            handleStatusChange("all")
-          }
-
-          onReset={handleResetFilters}
-
-        />
-
-      </section>
-
-      <section
-        className="results-section"
-        aria-label="Company search results"
-      >
-
-        <div className="results-toolbar">
-
-          <div
-            className="results-header"
-            role="status"
-          >
-
-            {isQueryTooLong ? (
-
-              <p>Search input is too long</p>
-
-            ) : isEmptyQuery &&
-                !hasActiveFilters ? (
-
-              <div>
-
-                <h2>Browse companies</h2>
-
-                <p>
-                  <strong>
-                    {companies.length}
-                  </strong>
-
-                  {" "}companies available.
-                </p>
-
-              </div>
-
-            ) : (
-
-              <div>
-
-                <p>
-
-                  <strong>
-                    {results.length}
-                  </strong>
-
-                  {" "}
-
-                  {results.length === 1
-                    ? "company"
-                    : "companies"}
-
-                  {" "}found
-
-                </p>
-
-                {hasActiveFilters && (
-
-                  <p className="filter-summary">
-
-                    Showing {results.length} of{" "}
-                    {totalSearchResults} matching
-                    companies after filtering.
-
+                {isQueryTooLong ? (
+                  <p className="validation-message">
+                    Search input is too long
                   </p>
+                ) : (
+                  <p>
+                    <strong>
+                      {results.length}
+                    </strong>
 
+                    {" "}
+
+                    {results.length === 1
+                      ? "company"
+                      : "companies"}
+
+                    {" "}
+
+                    {isEmptyQuery && !hasActiveFilters
+                      ? "available"
+                      : "found"}
+                  </p>
                 )}
 
+                {!isQueryTooLong &&
+                  hasActiveFilters && (
+                    <p className="filter-summary">
+                      Showing {results.length} of{" "}
+                      {totalSearchResults} matching
+                      companies after filtering.
+                    </p>
+                  )}
+
               </div>
 
-            )}
+            </div>
+
+            {(query.length > 0 ||
+              hasActiveFilters ||
+              hasCustomSort) && (
+                <button
+                  type="button"
+                  className="reset-all-button"
+                  onClick={handleResetAll}
+                >
+                  Reset all
+                </button>
+              )}
 
           </div>
 
-          {(query.length > 0 ||
-            hasActiveFilters ||
-            hasCustomSort) && (
+          {/* Fuzzy search suggestion */}
 
-            <button
-              type="button"
-              className="reset-all-button"
-              onClick={handleResetAll}
-            >
-              Reset all
-            </button>
+          {!isQueryTooLong &&
+            hasOnlyFuzzyMatches &&
+            suggestedName && (
+              <SearchSuggestion
+                suggestion={suggestedName}
+                onSelect={handleQueryChange}
+              />
+            )}
+
+          {/* Similar company results */}
+
+          {!isQueryTooLong &&
+            !hasOnlyFuzzyMatches &&
+            fuzzyMatchCount > 0 && (
+              <p className="similar-results-note">
+                Includes {fuzzyMatchCount} similar
+                company{" "}
+
+                {fuzzyMatchCount === 1
+                  ? "match"
+                  : "matches"}.
+              </p>
+            )}
+
+          {/* Handle empty and invalid results */}
+
+          {isQueryTooLong ? (
+
+            <EmptyState
+              query={query}
+              isQueryTooLong={true}
+              onClear={handleClearSearch}
+            />
+
+          ) : hasFilteredOutResults ? (
+
+            <FilteredEmptyState
+              totalSearchResults={totalSearchResults}
+              onResetFilters={handleResetFilters}
+              onResetAll={handleResetAll}
+            />
+
+          ) : results.length === 0 ? (
+
+            <EmptyState
+              query={query}
+              isQueryTooLong={false}
+              onClear={handleResetAll}
+            />
+
+          ) : (
+
+            <>
+
+              {/* Company cards */}
+
+              <div className="company-list">
+                {results
+                  .slice(0, visibleCount)
+                  .map(result => (
+                    <CompanyCard
+                      key={result.company.company_number}
+                      result={result}
+                      query={query}
+                    />
+                  ))}
+              </div>
+
+              {/* Pagination */}
+
+              <div className="pagination">
+                <p>
+                  Showing{" "}
+
+                  {Math.min(
+                    visibleCount,
+                    results.length
+                  )}
+
+                  {" "}of {results.length} companies
+                </p>
+
+                {visibleCount < results.length && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setVisibleCount(
+                        count => count + PAGE_SIZE
+                      )
+                    }
+                  >
+                    Load more companies
+                  </button>
+                )}
+              </div>
+
+            </>
 
           )}
 
-        </div>
+        </section>
 
-        {hasOnlyFuzzyMatches &&
-          suggestedName && (
+        {/* Footer */}
 
-          <SearchSuggestion
-
-            suggestion={suggestedName}
-
-            onSelect={handleQueryChange}
-
-          />
-
-        )}
-
-        {!hasOnlyFuzzyMatches &&
-          fuzzyMatchCount > 0 && (
-
-          <p className="similar-results-note">
-
-            Includes {fuzzyMatchCount} similar
-            company{" "}
-
-            {fuzzyMatchCount === 1
-              ? "match"
-              : "matches"}.
-
+        <footer className="site-footer">
+          <p>
+            FileSure · Company Intelligence
           </p>
 
-        )}
+          <p>
+            Demonstration directory using synthetic
+            company records. Not an official company
+            registry.
+          </p>
+        </footer>
 
-        {isQueryTooLong ? (
-
-          <EmptyState
-
-            query={query}
-
-            isQueryTooLong={true}
-
-            onClear={handleClearSearch}
-
-          />
-
-        ) : hasFilteredOutResults ? (
-
-          <FilteredEmptyState
-
-            totalSearchResults={
-              totalSearchResults
-            }
-
-            onResetFilters={
-              handleResetFilters
-            }
-
-            onResetAll={handleResetAll}
-
-          />
-
-        ) : results.length === 0 ? (
-
-          <EmptyState
-
-            query={query}
-
-            isQueryTooLong={false}
-
-            onClear={handleResetAll}
-
-          />
-
-        ) : (
-
-          <>
-
-            <div className="company-list">
-
-              {results
-                .slice(0, visibleCount)
-                .map(result => (
-
-                  <CompanyCard
-
-                    key={
-                      result.company.company_number
-                    }
-
-                    result={result}
-
-                  />
-
-                ))}
-
-            </div>
-
-            <div className="pagination">
-
-              <p>
-
-                Showing{" "}
-
-                {Math.min(
-                  visibleCount,
-                  results.length
-                )}
-
-                {" "}of {results.length} companies
-
-              </p>
-
-              {visibleCount < results.length && (
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setVisibleCount(
-                      count => count + PAGE_SIZE
-                    )
-                  }
-                >
-                  Load more companies
-                </button>
-
-              )}
-
-            </div>
-
-          </>
-
-        )}
-
-      </section>
-
-    </main>
+      </main>
+    </>
   );
 }
 
