@@ -14,6 +14,7 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:report": "playwright show-report",
+    "test:production": "node scripts/smoke-production.mjs",
     "test:all": "npm run lint && npm run build && npm run test:coverage && npm run test:e2e"
   },
   "dependencies": {
