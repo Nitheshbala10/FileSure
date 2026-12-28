@@ -1,4 +1,3 @@
-
 import { useRef } from "react";
 
 import {
@@ -18,6 +17,10 @@ interface SearchBarProps {
   onClear: () => void;
 
   isQueryTooLong: boolean;
+
+  isInvalidQuery?: boolean;
+
+  validationMessage?: string;
 }
 
 export default function SearchBar({
@@ -25,6 +28,8 @@ export default function SearchBar({
   onChange,
   onClear,
   isQueryTooLong,
+  isInvalidQuery = isQueryTooLong,
+  validationMessage = "",
 }: SearchBarProps) {
 
   const inputRef =
@@ -75,10 +80,10 @@ export default function SearchBar({
 
           autoComplete="off"
 
-          aria-invalid={isQueryTooLong}
+          aria-invalid={isInvalidQuery}
 
           aria-describedby={
-            isQueryTooLong
+            isInvalidQuery
               ? "search-help search-error"
               : "search-help"
           }
@@ -115,16 +120,15 @@ export default function SearchBar({
 
       </p>
 
-      {isQueryTooLong && (
+      {isInvalidQuery && (
 
         <p
           id="search-error"
           className="search-error"
         >
 
-          Search input is too long.
-          Please enter {MAX_QUERY_LENGTH}
-          {" "}characters or fewer.
+          {validationMessage ||
+            `Please enter ${MAX_QUERY_LENGTH} characters or fewer.`}
 
         </p>
 

@@ -1,3 +1,5 @@
+import { memo } from "react";
+
 import {
   Building2,
   CalendarDays,
@@ -25,7 +27,7 @@ interface CompanyCardProps {
   query: string;
 }
 
-export default function CompanyCard({
+function CompanyCard({
   result,
   query,
 }: CompanyCardProps) {
@@ -82,6 +84,7 @@ export default function CompanyCard({
             <h3
               id={`company-name-${company.company_number}`}
               className="company-name"
+              tabIndex={-1}
             >
 
               <HighlightedText
@@ -216,3 +219,5 @@ export default function CompanyCard({
     </article>
   );
 }
+
+export default memo(CompanyCard);

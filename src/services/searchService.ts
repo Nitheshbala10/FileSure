@@ -1,4 +1,3 @@
-
 import type {
   IndexedCompany,
   MatchField,
@@ -11,14 +10,23 @@ import type {
 } from "./searchIndex";
 
 import {
+  validateSearchQuery,
+} from "../utils/validateSearchQuery";
+
+import {
   normalizeText,
   normalizeCompanyName,
   normalizeCompanyNumber,
 } from "../utils/normalize";
 
-export const MAX_QUERY_LENGTH = 150;
+import {
+  MAX_QUERY_LENGTH,
+  MIN_FUZZY_QUERY_LENGTH,
+} from "../constants/searchConfig";
 
-const MIN_FUZZY_QUERY_LENGTH = 4;
+export {
+  MAX_QUERY_LENGTH,
+} from "../constants/searchConfig";
 
 const MAX_FUZZY_RESULTS = 30;
 
@@ -91,9 +99,11 @@ function matchCompany(
     } else {
 
       continue;
+
     }
 
-    const score = FIELD_WEIGHTS[field][matchType];
+    const score =
+      FIELD_WEIGHTS[field][matchType];
 
     if (!bestMatch || score > bestMatch.score) {
 
@@ -103,15 +113,20 @@ function matchCompany(
         matchType,
         matchedField: field,
       };
+
     }
   }
 
   return bestMatch;
 }
 
+// Determine whether fuzzy searching is appropriate.
+
 function shouldRunFuzzySearch(
   query: string
 ): boolean {
+
+  // Prevent fuzzy searching for short queries.
 
   if (query.length < MIN_FUZZY_QUERY_LENGTH) {
     return false;
@@ -134,13 +149,21 @@ export function searchCompanies(
   rawQuery: string
 ): SearchResult[] {
 
-  // Step 1: Validate raw input length.
+  // Step 1: Validate the search query.
+
+  const validation =
+    validateSearchQuery(rawQuery);
+
+  if (!validation.valid) {
+    return [];
+  }
 
   if (rawQuery.length > MAX_QUERY_LENGTH) {
     return [];
   }
 
-  const normalizedQuery = normalizeText(rawQuery);
+  const normalizedQuery =
+    normalizeText(rawQuery);
 
   // Step 2: Handle empty searches.
 
@@ -152,6 +175,7 @@ export function searchCompanies(
       matchType: "browse",
       matchedField: null,
     }));
+
   }
 
   // Step 3: Prepare field-specific queries.
@@ -164,7 +188,8 @@ export function searchCompanies(
 
   // Step 4: Store unique matching companies.
 
-  const resultMap = new Map<string, SearchResult>();
+  const resultMap =
+    new Map<string, SearchResult>();
 
   // Step 5: Perform direct searching.
 
@@ -182,85 +207,100 @@ export function searchCompanies(
         result.company.company_number,
         result
       );
+
     }
   }
 
   // Step 6: Perform approximate searching.
+  // Fuse.js runs only when the query satisfies
+  // all fuzzy search requirements.
 
-  if (shouldRunFuzzySearch(nameQuery)) {
+  const fuzzyResults =
+    shouldRunFuzzySearch(nameQuery)
+      ? index.fuse.search(nameQuery)
+      : [];
 
-    const fuzzyResults = index.fuse.search(
-      nameQuery
+  let addedFuzzyResults = 0;
+
+  for (const fuzzyResult of fuzzyResults) {
+
+    const company =
+      fuzzyResult.item.company;
+
+    const companyNumber =
+      company.company_number;
+
+    // Never replace a stronger direct match.
+
+    if (resultMap.has(companyNumber)) {
+      continue;
+    }
+
+    const fuzzyScore =
+      fuzzyResult.score ?? 1;
+
+    const score = Math.max(
+      0,
+      40 * (1 - fuzzyScore)
     );
 
-    let addedFuzzyResults = 0;
+    const matchedField: MatchField =
+      fuzzyResult.matches?.some(
+        match => match.key === "name"
+      )
+        ? "name"
+        : "old_name";
 
-    for (const fuzzyResult of fuzzyResults) {
+    resultMap.set(companyNumber, {
+      company,
+      score,
+      matchType: "fuzzy",
+      matchedField,
+      fuzzyScore,
+    });
 
-      const company = fuzzyResult.item.company;
+    addedFuzzyResults++;
 
-      const companyNumber =
-        company.company_number;
+    // Limit additional approximate matches.
 
-      // Never replace a stronger direct match.
-
-      if (resultMap.has(companyNumber)) {
-        continue;
-      }
-
-      const fuzzyScore = fuzzyResult.score ?? 1;
-
-      const score = Math.max(
-        0,
-        40 * (1 - fuzzyScore)
-      );
-
-      const matchedField: MatchField =
-        fuzzyResult.matches?.some(
-          match => match.key === "name"
-        )
-          ? "name"
-          : "old_name";
-
-      resultMap.set(companyNumber, {
-        company,
-        score,
-        matchType: "fuzzy",
-        matchedField,
-        fuzzyScore,
-      });
-
-      addedFuzzyResults++;
-
-      if (
-        addedFuzzyResults >= MAX_FUZZY_RESULTS
-      ) {
-        break;
-      }
+    if (
+      addedFuzzyResults >= MAX_FUZZY_RESULTS
+    ) {
+      break;
     }
   }
 
   // Step 7: Convert the Map into an array.
 
-  const results = Array.from(resultMap.values());
+  const results =
+    Array.from(resultMap.values());
 
   // Step 8: Rank all matching companies.
 
   return results.sort((a, b) => {
 
+    // Highest relevance score first.
+
     if (a.score !== b.score) {
       return b.score - a.score;
     }
 
+    // Alphabetical ordering for equal scores.
+
     const nameComparison =
-      a.company.name.localeCompare(b.company.name);
+      a.company.name.localeCompare(
+        b.company.name
+      );
 
     if (nameComparison !== 0) {
       return nameComparison;
     }
 
+    // Company number as the final tie-breaker.
+
     return a.company.company_number.localeCompare(
       b.company.company_number
     );
+
   });
 }

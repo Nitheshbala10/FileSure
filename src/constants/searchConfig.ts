@@ -1,0 +1,7 @@
+export const MAX_QUERY_LENGTH = 150;
+
+export const MIN_FUZZY_QUERY_LENGTH = 3;
+
+export const SEARCH_PERFORMANCE_TARGET_MS = 50;
+
+export const BENCHMARK_ITERATIONS = 30;

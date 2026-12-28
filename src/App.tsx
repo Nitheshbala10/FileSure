@@ -1,4 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import type { Company } from "./types/company";
 
@@ -33,10 +38,6 @@ const PAGE_SIZE = 20;
 
 function App() {
 
-  document
-    .getElementById("company-search")
-    ?.focus();
-
   const [companies, setCompanies] =
     useState<Company[]>([]);
 
@@ -49,26 +50,10 @@ function App() {
   const [visibleCount, setVisibleCount] =
     useState(PAGE_SIZE);
 
-  function handleLoadMore() {
+  const pendingFocusId =
+    useRef<string | null>(null);
 
-    const firstNewResult =
-      results[visibleCount];
-
-    if (!firstNewResult) {
-      return;
-    }
-
-    pendingFocusId.current =
-      `company-name-${
-        firstNewResult.company.company_number
-      }`;
-
-    setVisibleCount(
-      count => count + PAGE_SIZE
-    );
-  }
-
-  const pendingFocusId = useRef<string | null>(null);
+  // Restore focus after loading additional companies.
 
   useEffect(() => {
 
@@ -95,7 +80,12 @@ function App() {
     clearSearch,
     isQueryTooLong,
     isEmptyQuery,
+    isInvalidQuery,
+    validationMessage,
   } = useCompanySearch(companies);
+
+  const hasInvalidInput =
+    isInvalidQuery || isQueryTooLong;
 
   // Step 2: Filter and sort search results.
 
@@ -120,6 +110,13 @@ function App() {
     searchResults
   );
 
+  // Memoize the visible company results.
+
+  const visibleResults = useMemo(
+    () => results.slice(0, visibleCount),
+    [results, visibleCount]
+  );
+
   // Step 3: Calculate fuzzy match information.
 
   const fuzzyMatchCount = results.filter(
@@ -135,9 +132,6 @@ function App() {
   const hasOnlyFuzzyMatches =
     fuzzyMatchCount > 0 &&
     directMatchCount === 0;
-
-  // Find the strongest fuzzy match regardless
-  // of the selected sorting option.
 
   const topFuzzyResult = results.reduce<
     (typeof results)[number] | undefined
@@ -163,56 +157,64 @@ function App() {
 
   // Step 4: Generate accessibility announcements.
 
-  // Step 4: Generate accessibility announcements.
+  function getAccessibilityMessage(): string {
 
-function getAccessibilityMessage(): string {
-  if (isQueryTooLong) {
-    return "Search input is too long.";
-  }
+    if (hasInvalidInput) {
 
-  if (hasFilteredOutResults) {
+      return (
+        validationMessage ||
+        (isQueryTooLong
+          ? "Search input is too long."
+          : "Invalid search input.")
+      );
+
+    }
+
+    if (hasFilteredOutResults) {
+
+      return (
+        "No companies match the selected filters. " +
+        "Try changing or resetting your filters."
+      );
+
+    }
+
+    if (results.length === 0) {
+      return "No matching companies found.";
+    }
+
+    const companyLabel =
+      results.length === 1
+        ? "company"
+        : "companies";
+
+    const searchDescription =
+      isEmptyQuery
+        ? "in the directory"
+        : `for ${query.trim()}`;
+
+    const filterDescription =
+      hasActiveFilters
+        ? ` after applying ${activeFilterCount} ` +
+          `${activeFilterCount === 1
+            ? "filter"
+            : "filters"}`
+        : "";
+
+    const displayedCount =
+      visibleResults.length;
+
     return (
-      "No companies match the selected filters. " +
-      "Try changing or resetting your filters."
+      `${results.length} ${companyLabel} ` +
+      `${searchDescription}${filterDescription}. ` +
+      `Showing ${displayedCount} ` +
+      `of ${results.length}.`
     );
+
   }
 
-  if (results.length === 0) {
-    return "No matching companies found.";
-  }
-
-  const companyLabel =
-    results.length === 1
-      ? "company"
-      : "companies";
-
-  const searchDescription =
-    isEmptyQuery
-      ? "in the directory"
-      : `for ${query.trim()}`;
-
-  const filterDescription =
-    hasActiveFilters
-      ? ` after applying ${activeFilterCount} ` +
-        `${activeFilterCount === 1
-          ? "filter"
-          : "filters"}`
-      : "";
-
-  const displayedCount = Math.min(
-    visibleCount,
-    results.length
-  );
-
-  return (
-    `${results.length} ${companyLabel} ` +
-    `${searchDescription}${filterDescription}. ` +
-    `Showing ${displayedCount} ` +
-    `of ${results.length}.`
-  );
-}
-
-const accessibilityMessage = getAccessibilityMessage();
+  const accessibilityMessage =
+    getAccessibilityMessage();
 
   // Load the CSV dataset.
 
@@ -266,43 +268,101 @@ const accessibilityMessage = getAccessibilityMessage();
   // Search event handlers.
 
   function handleQueryChange(value: string) {
+
+    pendingFocusId.current = null;
+
     setQuery(value);
     setVisibleCount(PAGE_SIZE);
+
   }
 
   function handleClearSearch() {
+
+    pendingFocusId.current = null;
+
+    document
+      .getElementById("company-search")
+      ?.focus();
+
     clearSearch();
     setVisibleCount(PAGE_SIZE);
+
   }
 
   // Filter event handlers.
 
   function handleStateChange(state: string) {
+
+    pendingFocusId.current = null;
+
     setState(state);
     setVisibleCount(PAGE_SIZE);
+
   }
 
   function handleStatusChange(
     status: CompanyFilters["status"]
   ) {
+
+    pendingFocusId.current = null;
+
     setStatus(status);
     setVisibleCount(PAGE_SIZE);
+
   }
 
   function handleSortChange(sortBy: SortOption) {
+
+    pendingFocusId.current = null;
+
     setSortBy(sortBy);
     setVisibleCount(PAGE_SIZE);
+
   }
 
   function handleResetFilters() {
+
+    pendingFocusId.current = null;
+
     resetFilters();
     setVisibleCount(PAGE_SIZE);
+
   }
 
   function handleResetAll() {
+
+    pendingFocusId.current = null;
+
+    document
+      .getElementById("company-search")
+      ?.focus();
+
     clearSearch();
     resetFilters();
     setVisibleCount(PAGE_SIZE);
+
+  }
+
+  // Pagination event handler.
+
+  function handleLoadMore() {
+
+    const firstNewResult =
+      results[visibleCount];
+
+    if (!firstNewResult) {
+      return;
+    }
+
+    pendingFocusId.current =
+      `company-name-${
+        firstNewResult.company.company_number
+      }`;
+
+    setVisibleCount(
+      count => count + PAGE_SIZE
+    );
+
   }
 
   // Loading state.
@@ -462,6 +522,8 @@ const accessibilityMessage = getAccessibilityMessage();
             onChange={handleQueryChange}
             onClear={handleClearSearch}
             isQueryTooLong={isQueryTooLong}
+            isInvalidQuery={hasInvalidInput}
+            validationMessage={validationMessage}
           />
 
           <p className="search-help">
@@ -480,7 +542,7 @@ const accessibilityMessage = getAccessibilityMessage();
             onStatusChange={handleStatusChange}
             onSortChange={handleSortChange}
             onReset={handleResetFilters}
-            disabled={isQueryTooLong}
+            disabled={hasInvalidInput}
           />
 
           <ActiveFilters
@@ -509,22 +571,27 @@ const accessibilityMessage = getAccessibilityMessage();
 
               <h2 id="results-title">
 
-                {isEmptyQuery && !hasActiveFilters
+                {isEmptyQuery &&
+                  !hasActiveFilters &&
+                  !hasInvalidInput
                   ? "Browse companies"
                   : "Company results"}
 
               </h2>
 
-              {/* Visual result summary.
-                  Live announcements are handled
-                  by AccessibilityAnnouncer. */}
+              {/* Visual result summary */}
 
               <div>
 
-                {isQueryTooLong ? (
+                {hasInvalidInput ? (
 
                   <p className="validation-message">
-                    Search input is too long
+
+                    {validationMessage ||
+                      (isQueryTooLong
+                        ? "Search input is too long."
+                        : "Invalid search input.")}
+
                   </p>
 
                 ) : (
@@ -551,7 +618,7 @@ const accessibilityMessage = getAccessibilityMessage();
 
                 )}
 
-                {!isQueryTooLong &&
+                {!hasInvalidInput &&
                   hasActiveFilters && (
 
                     <p className="filter-summary">
@@ -588,7 +655,7 @@ const accessibilityMessage = getAccessibilityMessage();
 
           {/* Fuzzy search suggestion */}
 
-          {!isQueryTooLong &&
+          {!hasInvalidInput &&
             hasOnlyFuzzyMatches &&
             suggestedName && (
 
@@ -601,7 +668,7 @@ const accessibilityMessage = getAccessibilityMessage();
 
           {/* Similar company results */}
 
-          {!isQueryTooLong &&
+          {!hasInvalidInput &&
             !hasOnlyFuzzyMatches &&
             fuzzyMatchCount > 0 && (
 
@@ -618,9 +685,33 @@ const accessibilityMessage = getAccessibilityMessage();
 
             )}
 
-          {/* Handle empty and invalid results */}
+          {/* Handle invalid input and empty results */}
 
-          {isQueryTooLong ? (
+          {isInvalidQuery && !isQueryTooLong ? (
+
+            <section className="empty-state">
+
+              <h2>Invalid search input</h2>
+
+              <p>
+
+                {validationMessage ||
+                  "Please enter a valid search query."}
+
+              </p>
+
+              <button
+                type="button"
+                onClick={handleClearSearch}
+              >
+
+                Clear search
+
+              </button>
+
+            </section>
+
+          ) : isQueryTooLong ? (
 
             <EmptyState
               query={query}
@@ -648,21 +739,19 @@ const accessibilityMessage = getAccessibilityMessage();
 
             <>
 
-              {/* Company cards */}
+              {/* Memoized company cards list */}
 
               <div className="company-list">
 
-                {results
-                  .slice(0, visibleCount)
-                  .map(result => (
+                {visibleResults.map(result => (
 
-                    <CompanyCard
-                      key={result.company.company_number}
-                      result={result}
-                      query={query}
-                    />
+                  <CompanyCard
+                    key={result.company.company_number}
+                    result={result}
+                    query={query}
+                  />
 
-                  ))}
+                ))}
 
               </div>
 
@@ -674,10 +763,7 @@ const accessibilityMessage = getAccessibilityMessage();
 
                   Showing{" "}
 
-                  {Math.min(
-                    visibleCount,
-                    results.length
-                  )}
+                  {visibleResults.length}
 
                   {" "}of {results.length} companies
 

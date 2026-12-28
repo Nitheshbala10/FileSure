@@ -4,8 +4,11 @@ import { useMemo, useState } from "react";
 import type { Company } from "../types/company";
 
 import {
+  validateSearchQuery,
+} from "../utils/validateSearchQuery";
+
+import {
   searchCompanies,
-  MAX_QUERY_LENGTH,
 } from "../services/searchService";
 
 import {
@@ -21,8 +24,26 @@ export function useCompanySearch(
 
   const normalizedQuery = normalizeText(query);
 
+  const validation = useMemo(
+    () => validateSearchQuery(query),
+    [query]
+  );
+
   const isQueryTooLong =
-    query.length > MAX_QUERY_LENGTH;
+    validation.kind === "too-long";
+
+  const isInvalidQuery =
+    !validation.valid;
+
+  const validationMessage =
+    validation.valid
+      ? ""
+      : validation.message;
+
+  const isEmptyQuery =
+    validation.kind === "empty";
+
+  
 
   // Build the search index only when
   // the company dataset changes.
@@ -41,10 +62,6 @@ export function useCompanySearch(
 
     return searchCompanies(searchIndex, query);
   }, [searchIndex, query, isQueryTooLong]);
-
-  const isEmptyQuery =
-    !isQueryTooLong &&
-    normalizedQuery.length === 0;
 
   const hasNoResults =
     !isQueryTooLong &&
@@ -84,6 +101,8 @@ export function useCompanySearch(
     results,
     clearSearch,
     isQueryTooLong,
+    isInvalidQuery,
+    validationMessage,
     normalizedQuery,
     isEmptyQuery,
     hasNoResults,
