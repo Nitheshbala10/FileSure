@@ -1,0 +1,308 @@
+
+/* ==============================
+   Mobile-first base layout
+   ============================== */
+
+.container {
+  width: 100%;
+  max-width: var(--container-width);
+  margin-inline: auto;
+  padding: var(--space-6) var(--space-4);
+}
+
+.site-header-inner {
+  padding: var(--space-3) var(--space-4);
+  min-height: 64px;
+}
+
+.header-directory {
+  display: none;
+}
+
+.brand {
+  min-width: 0;
+}
+
+.brand-name {
+  font-size: 1.375rem;
+}
+
+.hero h1 {
+  font-size: clamp(
+    1.75rem,
+    1.25rem + 2vw,
+    2.5rem
+  );
+
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.hero-description {
+  font-size: 1rem;
+  max-width: 65ch;
+}
+
+.directory-stats {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.stat-card {
+  flex-direction: row;
+  align-items: center;
+  padding: var(--space-4);
+}
+
+.stat-value {
+  font-size: 1.5rem;
+}
+
+.search-panel,
+.company-card {
+  padding: var(--space-4);
+  min-width: 0;
+}
+
+.search-input-wrapper {
+  width: 100%;
+  min-width: 0;
+}
+
+.search-input-wrapper input {
+  width: 100%;
+  min-width: 0;
+  font-size: 1rem;
+}
+
+/* Filter controls */
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.filter-field {
+  min-width: 0;
+}
+
+.filter-field select {
+  width: 100%;
+  max-width: 100%;
+  min-height: var(--touch-target-size);
+  font-size: 1rem;
+}
+
+/* Active filter chips */
+
+.active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.active-filters > * {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* Results */
+
+.results-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.results-header {
+  min-width: 0;
+  flex: 1 1 200px;
+}
+
+.company-card-header {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.company-identity {
+  flex: 0 1 auto;
+  width: 100%;
+  min-width: 0;
+}
+
+.company-card .company-name {
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.company-card .company-number {
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.company-details,
+.skeleton-details {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.company-detail {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.previous-name {
+  min-width: 0;
+}
+
+.previous-name span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.status-badge {
+  max-width: 100%;
+  white-space: normal;
+}
+
+.match-indicator {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.empty-state {
+  padding: var(--space-8) var(--space-4);
+}
+
+.pagination button {
+  width: 100%;
+}
+
+.site-footer {
+  overflow-wrap: anywhere;
+}
+
+.skeleton-status {
+  display: none;
+}
+
+/* ==============================
+   Tablet: 640px and above
+   ============================== */
+
+@media (min-width: 640px) {
+
+  .container {
+    padding: var(--space-8) var(--space-6);
+  }
+
+  .header-directory {
+    display: inline;
+  }
+
+  .directory-stats {
+    grid-template-columns: repeat(
+      3, minmax(0, 1fr)
+    );
+  }
+
+  .stat-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .filter-grid {
+    grid-template-columns: repeat(
+      2, minmax(0, 1fr)
+    );
+  }
+
+  .company-card-header {
+    flex-direction: row;
+  }
+
+  .company-identity {
+    flex: 1 1 280px;
+    width: auto;
+  }
+
+  .company-details,
+  .skeleton-details {
+    grid-template-columns: repeat(
+      2, minmax(0, 1fr)
+    );
+  }
+
+  .company-card .company-name {
+    font-size: var(--font-lg);
+  }
+
+  .pagination button {
+    width: auto;
+  }
+
+  .skeleton-status {
+    display: block;
+  }
+}
+
+/* ==============================
+   Desktop: 1024px and above
+   ============================== */
+
+@media (min-width: 1024px) {
+
+  .container {
+    padding: var(--space-10) var(--space-6);
+  }
+
+  .site-header-inner {
+    min-height: 76px;
+    padding-inline: var(--space-6);
+  }
+
+  .directory-stats {
+    gap: var(--space-4);
+  }
+
+  .stat-card {
+    flex-direction: row;
+    align-items: center;
+    padding: var(--space-5);
+  }
+
+  .stat-value {
+    font-size: 1.6875rem;
+  }
+
+  .search-panel,
+  .company-card {
+    padding: var(--space-6);
+  }
+
+  .filter-grid,
+  .company-details,
+  .skeleton-details {
+    grid-template-columns: repeat(
+      3, minmax(0, 1fr)
+    );
+  }
+
+  .empty-state {
+    padding: var(--space-12) var(--space-6);
+  }
+}
+
+/* ==============================
+   Large desktop
+   ============================== */
+
+@media (min-width: 1440px) {
+
+  .container {
+    padding-block: var(--space-12);
+  }
+}

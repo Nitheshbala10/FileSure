@@ -1,4 +1,3 @@
-
 import {
   Building2,
   CalendarDays,
@@ -62,7 +61,7 @@ export default function CompanyCard({
 
     <article
       className="company-card"
-      aria-label={company.name}
+      aria-labelledby={`company-name-${company.company_number} company-number-${company.company_number}`}
     >
 
       <div className="company-card-header">
@@ -80,7 +79,10 @@ export default function CompanyCard({
 
           <div className="company-title-group">
 
-            <h3 className="company-name">
+            <h3
+              id={`company-name-${company.company_number}`}
+              className="company-name"
+            >
 
               <HighlightedText
                 text={company.name}
@@ -89,7 +91,10 @@ export default function CompanyCard({
 
             </h3>
 
-            <p className="company-number">
+            <p
+              id={`company-number-${company.company_number}`}
+              className="company-number"
+            >
 
               <HighlightedText
                 text={company.company_number}
@@ -152,12 +157,14 @@ export default function CompanyCard({
         <div className="company-detail">
 
           <dt>
+
             <MapPin
               size={15}
               aria-hidden="true"
             />
 
             Registration state
+
           </dt>
 
           <dd>{company.state}</dd>
@@ -167,12 +174,14 @@ export default function CompanyCard({
         <div className="company-detail">
 
           <dt>
+
             <CalendarDays
               size={15}
               aria-hidden="true"
             />
 
             Incorporated
+
           </dt>
 
           <dd>
@@ -184,12 +193,14 @@ export default function CompanyCard({
         <div className="company-detail">
 
           <dt>
+
             <IndianRupee
               size={15}
               aria-hidden="true"
             />
 
             Paid-up capital
+
           </dt>
 
           <dd>

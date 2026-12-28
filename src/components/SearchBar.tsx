@@ -1,12 +1,22 @@
 
-import { Search, X } from "lucide-react";
+import { useRef } from "react";
 
-import { MAX_QUERY_LENGTH } from "../services/searchService";
+import {
+  Search,
+  X,
+} from "lucide-react";
+
+import {
+  MAX_QUERY_LENGTH,
+} from "../services/searchService";
 
 interface SearchBarProps {
   query: string;
+
   onChange: (value: string) => void;
+
   onClear: () => void;
+
   isQueryTooLong: boolean;
 }
 
@@ -17,27 +27,61 @@ export default function SearchBar({
   isQueryTooLong,
 }: SearchBarProps) {
 
+  const inputRef =
+    useRef<HTMLInputElement>(null);
+
+  function handleClear() {
+
+    // Move focus before the clear button
+    // disappears from the DOM.
+
+    inputRef.current?.focus();
+
+    onClear();
+  }
+
   return (
 
-    <div className="search-section">
+    <div
+      className="search-section"
+      role="search"
+      aria-label="Company directory search"
+    >
 
       <label htmlFor="company-search">
-        Search companies
+
+        Company name or registration number
+
       </label>
 
       <div className="search-input-wrapper">
 
-        <Search size={21} aria-hidden="true" />
+        <Search
+          size={20}
+          aria-hidden="true"
+        />
 
         <input
+          ref={inputRef}
           id="company-search"
           type="search"
           value={query}
-          onChange={event => onChange(event.target.value)}
-          placeholder="Company name or registration number"
+
+          onChange={event =>
+            onChange(event.target.value)
+          }
+
+          placeholder="e.g. Chandika Textiles"
+
           autoComplete="off"
+
           aria-invalid={isQueryTooLong}
-          aria-describedby="search-help"
+
+          aria-describedby={
+            isQueryTooLong
+              ? "search-help search-error"
+              : "search-help"
+          }
         />
 
         {query.length > 0 && (
@@ -45,24 +89,48 @@ export default function SearchBar({
           <button
             type="button"
             className="clear-button"
-            onClick={onClear}
             aria-label="Clear search"
+            onClick={handleClear}
           >
-            <X size={20} aria-hidden="true" />
+
+            <X
+              size={20}
+              aria-hidden="true"
+            />
+
           </button>
 
         )}
 
       </div>
 
-      <p id="search-help" className="search-help">
+      <p
+        id="search-help"
+        className="search-help"
+      >
 
-        {isQueryTooLong
-          ? `Please use ${MAX_QUERY_LENGTH} characters or fewer.`
-          :"Search by current name, previous name or company number. Minor spelling mistakes are supported."}
+        Search by current name, previous name
+        or company number. Spelling variations
+        are supported.
 
       </p>
 
+      {isQueryTooLong && (
+
+        <p
+          id="search-error"
+          className="search-error"
+        >
+
+          Search input is too long.
+          Please enter {MAX_QUERY_LENGTH}
+          {" "}characters or fewer.
+
+        </p>
+
+      )}
+
     </div>
+
   );
 }

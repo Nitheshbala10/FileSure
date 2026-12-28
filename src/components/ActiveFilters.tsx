@@ -1,4 +1,3 @@
-
 import { X } from "lucide-react";
 
 import type {
@@ -6,7 +5,6 @@ import type {
 } from "../types/filter";
 
 interface ActiveFiltersProps {
-
   filters: CompanyFilters;
 
   onRemoveState: () => void;
@@ -17,12 +15,10 @@ interface ActiveFiltersProps {
 }
 
 export default function ActiveFilters({
-
   filters,
   onRemoveState,
   onRemoveStatus,
   onReset,
-
 }: ActiveFiltersProps) {
 
   const hasState =
@@ -30,6 +26,33 @@ export default function ActiveFilters({
 
   const hasStatus =
     filters.status !== "all";
+
+  function handleRemoveState() {
+
+    document
+      .getElementById("state-filter")
+      ?.focus();
+
+    onRemoveState();
+  }
+
+  function handleRemoveStatus() {
+
+    document
+      .getElementById("status-filter")
+      ?.focus();
+
+    onRemoveStatus();
+  }
+
+  function handleReset() {
+
+    document
+      .getElementById("state-filter")
+      ?.focus();
+
+    onReset();
+  }
 
   if (!hasState && !hasStatus) {
     return null;
@@ -39,6 +62,7 @@ export default function ActiveFilters({
 
     <div
       className="active-filters"
+      role="group"
       aria-label="Applied filters"
     >
 
@@ -51,13 +75,13 @@ export default function ActiveFilters({
         <button
           type="button"
           className="filter-chip"
-          onClick={onRemoveState}
+          onClick={handleRemoveState}
           aria-label={`Remove state filter: ${filters.state}`}
         >
 
           {filters.state}
 
-          <X size={14} aria-hidden="true" />
+          <X size={16} aria-hidden="true" />
 
         </button>
 
@@ -68,13 +92,13 @@ export default function ActiveFilters({
         <button
           type="button"
           className="filter-chip"
-          onClick={onRemoveStatus}
+          onClick={handleRemoveStatus}
           aria-label={`Remove status filter: ${filters.status}`}
         >
 
           {filters.status}
 
-          <X size={14} aria-hidden="true" />
+          <X size={16} aria-hidden="true" />
 
         </button>
 
@@ -83,7 +107,7 @@ export default function ActiveFilters({
       <button
         type="button"
         className="clear-filter-link"
-        onClick={onReset}
+        onClick={handleReset}
       >
         Clear filters
       </button>

@@ -1,0 +1,210 @@
+
+/* ==============================
+   Keyboard focus
+   ============================== */
+
+:where(
+  button,
+  input,
+  select,
+  textarea,
+  a,
+  [tabindex]
+):focus-visible {
+
+  outline:
+    var(--focus-ring-width)
+    solid
+    var(--focus-ring-color);
+
+  outline-offset:
+    var(--focus-ring-offset);
+}
+
+/* Keep focused elements away from viewport edges */
+
+:where(
+  button,
+  input,
+  select,
+  a,
+  [tabindex]
+) {
+  scroll-margin-block: 16px;
+}
+
+/* ==============================
+   Accessible touch targets
+   ============================== */
+
+button,
+.filter-field select,
+.search-input-wrapper input {
+  min-height: var(--touch-target-size);
+}
+
+.clear-button {
+  min-width: var(--touch-target-size);
+  min-height: var(--touch-target-size);
+  flex-shrink: 0;
+}
+
+.active-filters button {
+  min-width: var(--touch-target-size);
+  min-height: var(--touch-target-size);
+}
+
+/* ==============================
+   Input contrast
+   ============================== */
+
+.search-input-wrapper,
+.filter-field select {
+  border-color: var(--color-control-border);
+}
+
+.search-input-wrapper:focus-within {
+  border-color: var(--color-primary);
+
+  box-shadow:
+    0 0 0 2px var(--color-primary);
+}
+
+.search-input-wrapper input:focus-visible {
+  outline-offset: 0;
+}
+
+input[aria-invalid="true"] {
+  color: var(--color-danger-text);
+}
+
+.search-input-wrapper:has(
+  input[aria-invalid="true"]
+) {
+  border-color: var(--color-danger-text);
+}
+
+/* ==============================
+   Disabled controls
+   ============================== */
+
+button:disabled,
+select:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+/* ==============================
+   Skip navigation
+   ============================== */
+
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 1000;
+
+  transform: translateY(-200%);
+
+  padding: 12px 20px;
+  min-height: var(--touch-target-size);
+
+  background: var(--color-brand);
+  color: white;
+
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+  outline: 3px solid white;
+
+  box-shadow:
+    0 0 0 5px var(--color-brand);
+}
+
+/* ==============================
+   Accessible validation
+   ============================== */
+
+.search-error {
+  margin-top: var(--space-2);
+  color: var(--color-danger-text);
+  font-size: var(--font-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* ==============================
+   Reduced motion
+   ============================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .skeleton {
+    background: #e2e8f0;
+  }
+}
+
+/* ==============================
+   Windows high contrast mode
+   ============================== */
+
+@media (forced-colors: active) {
+
+  .status-badge,
+  .match-indicator,
+  .company-card,
+  .stat-card,
+  .search-panel {
+    border: 1px solid CanvasText;
+  }
+
+  .status-dot {
+    background: CanvasText;
+  }
+
+  .search-highlight {
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  :focus-visible {
+    outline: 3px solid Highlight;
+  }
+
+  .skeleton {
+    border: 1px solid CanvasText;
+  }
+}
+.filter-group {
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.filter-group legend {
+  padding: 0;
+  margin-bottom: var(--space-3);
+  color: var(--color-text);
+  font-size: var(--font-sm);
+  font-weight: 600;
+}
+
+.filter-field label {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-size: var(--font-sm);
+  font-weight: 600;
+}

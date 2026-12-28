@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { Company } from "./types/company";
 
@@ -12,6 +12,8 @@ import { loadCompanies } from "./services/companyService";
 import { useCompanySearch } from "./hooks/useCompanySearch";
 import { useCompanyFilters } from "./hooks/useCompanyFilters";
 
+import SkipLink from "./components/SkipLink";
+import AccessibilityAnnouncer from "./components/AccessibilityAnnouncer";
 import PageHeader from "./components/PageHeader";
 import DirectoryStats from "./components/DirectoryStats";
 import CompanyCardSkeleton from "./components/CompanyCardSkeleton";
@@ -24,10 +26,17 @@ import ActiveFilters from "./components/ActiveFilters";
 import FilteredEmptyState from "./components/FilteredEmptyState";
 
 import "./App.css";
+import "./styles/responsive.css";
+import "./styles/accessibility.css";
 
 const PAGE_SIZE = 20;
 
 function App() {
+
+  document
+    .getElementById("company-search")
+    ?.focus();
+
   const [companies, setCompanies] =
     useState<Company[]>([]);
 
@@ -39,6 +48,43 @@ function App() {
 
   const [visibleCount, setVisibleCount] =
     useState(PAGE_SIZE);
+
+  function handleLoadMore() {
+
+    const firstNewResult =
+      results[visibleCount];
+
+    if (!firstNewResult) {
+      return;
+    }
+
+    pendingFocusId.current =
+      `company-name-${
+        firstNewResult.company.company_number
+      }`;
+
+    setVisibleCount(
+      count => count + PAGE_SIZE
+    );
+  }
+
+  const pendingFocusId = useRef<string | null>(null);
+
+  useEffect(() => {
+
+    const targetId = pendingFocusId.current;
+
+    if (!targetId) {
+      return;
+    }
+
+    pendingFocusId.current = null;
+
+    document
+      .getElementById(targetId)
+      ?.focus();
+
+  }, [visibleCount]);
 
   // Step 1: Perform hybrid searching.
 
@@ -96,6 +142,7 @@ function App() {
   const topFuzzyResult = results.reduce<
     (typeof results)[number] | undefined
   >((best, result) => {
+
     if (result.matchType !== "fuzzy") {
       return best;
     }
@@ -105,6 +152,7 @@ function App() {
     }
 
     return best;
+
   }, undefined);
 
   const suggestedName =
@@ -113,34 +161,98 @@ function App() {
         topFuzzyResult.company.name
       : topFuzzyResult?.company.name ?? "";
 
+  // Step 4: Generate accessibility announcements.
+
+  // Step 4: Generate accessibility announcements.
+
+function getAccessibilityMessage(): string {
+  if (isQueryTooLong) {
+    return "Search input is too long.";
+  }
+
+  if (hasFilteredOutResults) {
+    return (
+      "No companies match the selected filters. " +
+      "Try changing or resetting your filters."
+    );
+  }
+
+  if (results.length === 0) {
+    return "No matching companies found.";
+  }
+
+  const companyLabel =
+    results.length === 1
+      ? "company"
+      : "companies";
+
+  const searchDescription =
+    isEmptyQuery
+      ? "in the directory"
+      : `for ${query.trim()}`;
+
+  const filterDescription =
+    hasActiveFilters
+      ? ` after applying ${activeFilterCount} ` +
+        `${activeFilterCount === 1
+          ? "filter"
+          : "filters"}`
+      : "";
+
+  const displayedCount = Math.min(
+    visibleCount,
+    results.length
+  );
+
+  return (
+    `${results.length} ${companyLabel} ` +
+    `${searchDescription}${filterDescription}. ` +
+    `Showing ${displayedCount} ` +
+    `of ${results.length}.`
+  );
+}
+
+const accessibilityMessage = getAccessibilityMessage();
+
   // Load the CSV dataset.
 
   useEffect(() => {
+
     let cancelled = false;
 
     async function initializeData() {
+
       setLoading(true);
       setError("");
 
       try {
+
         const data = await loadCompanies();
 
         if (!cancelled) {
           setCompanies(data);
         }
+
       } catch (error) {
+
         if (!cancelled) {
+
           setError(
             error instanceof Error
               ? error.message
               : "Something went wrong"
           );
+
         }
+
       } finally {
+
         if (!cancelled) {
           setLoading(false);
         }
+
       }
+
     }
 
     initializeData();
@@ -148,6 +260,7 @@ function App() {
     return () => {
       cancelled = true;
     };
+
   }, [attempt]);
 
   // Search event handlers.
@@ -195,15 +308,24 @@ function App() {
   // Loading state.
 
   if (loading) {
+
     return (
+
       <>
+
+        <SkipLink />
+
         <PageHeader />
 
         <main
+          id="main-content"
           className="container"
+          tabIndex={-1}
           aria-busy="true"
         >
+
           <section className="hero">
+
             <p className="eyebrow">
               Company intelligence
             </p>
@@ -213,28 +335,48 @@ function App() {
             <p role="status">
               Loading company directory...
             </p>
+
           </section>
 
           <div className="company-list">
+
             {[0, 1, 2].map(index => (
               <CompanyCardSkeleton key={index} />
             ))}
+
           </div>
+
         </main>
+
       </>
+
     );
+
   }
 
   // Dataset error state.
 
   if (error) {
+
     return (
+
       <>
+
+        <SkipLink />
+
         <PageHeader />
 
-        <main className="container">
+        <main
+          id="main-content"
+          className="container"
+          tabIndex={-1}
+        >
+
           <section className="empty-state">
-            <h1>Unable to load company data</h1>
+
+            <h1>
+              Unable to load company data
+            </h1>
 
             <p role="alert">{error}</p>
 
@@ -248,23 +390,43 @@ function App() {
             >
               Try again
             </button>
+
           </section>
+
         </main>
+
       </>
+
     );
+
   }
 
   // Main application.
 
   return (
+
     <>
+
+      <SkipLink />
+
       <PageHeader />
 
-      <main className="container">
+      <main
+        id="main-content"
+        className="container"
+        tabIndex={-1}
+      >
+
+        {/* Accessibility announcements */}
+
+        <AccessibilityAnnouncer
+          message={accessibilityMessage}
+        />
 
         {/* Hero section */}
 
         <section className="hero">
+
           <p className="eyebrow">
             Company intelligence
           </p>
@@ -272,11 +434,14 @@ function App() {
           <h1>Find the right company.</h1>
 
           <p className="hero-description">
+
             Search registered companies by name,
             previous name or company number.
             Refine your results using state and
             company status.
+
           </p>
+
         </section>
 
         {/* Directory statistics */}
@@ -289,6 +454,7 @@ function App() {
           className="search-panel"
           aria-label="Search and filter companies"
         >
+
           <h2>Search companies</h2>
 
           <SearchBar
@@ -299,8 +465,10 @@ function App() {
           />
 
           <p className="search-help">
+
             Supports company names, previous names,
             company numbers and spelling variations.
+
           </p>
 
           <FilterBar
@@ -325,6 +493,7 @@ function App() {
             }
             onReset={handleResetFilters}
           />
+
         </section>
 
         {/* Search results */}
@@ -333,24 +502,35 @@ function App() {
           className="results-section"
           aria-labelledby="results-title"
         >
+
           <div className="results-toolbar">
 
             <div className="results-header">
 
               <h2 id="results-title">
+
                 {isEmptyQuery && !hasActiveFilters
                   ? "Browse companies"
                   : "Company results"}
+
               </h2>
 
-              <div role="status">
+              {/* Visual result summary.
+                  Live announcements are handled
+                  by AccessibilityAnnouncer. */}
+
+              <div>
 
                 {isQueryTooLong ? (
+
                   <p className="validation-message">
                     Search input is too long
                   </p>
+
                 ) : (
+
                   <p>
+
                     <strong>
                       {results.length}
                     </strong>
@@ -366,16 +546,22 @@ function App() {
                     {isEmptyQuery && !hasActiveFilters
                       ? "available"
                       : "found"}
+
                   </p>
+
                 )}
 
                 {!isQueryTooLong &&
                   hasActiveFilters && (
+
                     <p className="filter-summary">
+
                       Showing {results.length} of{" "}
                       {totalSearchResults} matching
                       companies after filtering.
+
                     </p>
+
                   )}
 
               </div>
@@ -385,13 +571,17 @@ function App() {
             {(query.length > 0 ||
               hasActiveFilters ||
               hasCustomSort) && (
+
                 <button
                   type="button"
                   className="reset-all-button"
                   onClick={handleResetAll}
                 >
+
                   Reset all
+
                 </button>
+
               )}
 
           </div>
@@ -401,10 +591,12 @@ function App() {
           {!isQueryTooLong &&
             hasOnlyFuzzyMatches &&
             suggestedName && (
+
               <SearchSuggestion
                 suggestion={suggestedName}
                 onSelect={handleQueryChange}
               />
+
             )}
 
           {/* Similar company results */}
@@ -412,14 +604,18 @@ function App() {
           {!isQueryTooLong &&
             !hasOnlyFuzzyMatches &&
             fuzzyMatchCount > 0 && (
+
               <p className="similar-results-note">
+
                 Includes {fuzzyMatchCount} similar
                 company{" "}
 
                 {fuzzyMatchCount === 1
                   ? "match"
                   : "matches"}.
+
               </p>
+
             )}
 
           {/* Handle empty and invalid results */}
@@ -455,21 +651,27 @@ function App() {
               {/* Company cards */}
 
               <div className="company-list">
+
                 {results
                   .slice(0, visibleCount)
                   .map(result => (
+
                     <CompanyCard
                       key={result.company.company_number}
                       result={result}
                       query={query}
                     />
+
                   ))}
+
               </div>
 
               {/* Pagination */}
 
               <div className="pagination">
+
                 <p>
+
                   Showing{" "}
 
                   {Math.min(
@@ -478,20 +680,22 @@ function App() {
                   )}
 
                   {" "}of {results.length} companies
+
                 </p>
 
                 {visibleCount < results.length && (
+
                   <button
                     type="button"
-                    onClick={() =>
-                      setVisibleCount(
-                        count => count + PAGE_SIZE
-                      )
-                    }
+                    onClick={handleLoadMore}
                   >
+
                     Load more companies
+
                   </button>
+
                 )}
+
               </div>
 
             </>
@@ -503,20 +707,27 @@ function App() {
         {/* Footer */}
 
         <footer className="site-footer">
+
           <p>
             FileSure · Company Intelligence
           </p>
 
           <p>
+
             Demonstration directory using synthetic
             company records. Not an official company
             registry.
+
           </p>
+
         </footer>
 
       </main>
+
     </>
+
   );
+
 }
 
 export default App;
