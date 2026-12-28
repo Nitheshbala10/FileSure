@@ -1356,3 +1356,9 @@
   border: 0;
   border-radius: 8px;
 }
+/* WCAG AA footer contrast correction */
+
+.site-footer,
+.site-footer p {
+  color: #475569;
+}

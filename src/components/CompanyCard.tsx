@@ -63,6 +63,7 @@ function CompanyCard({
 
     <article
       className="company-card"
+      data-testid="company-card"
       aria-labelledby={`company-name-${company.company_number} company-number-${company.company_number}`}
     >
 

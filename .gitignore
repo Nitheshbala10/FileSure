@@ -22,3 +22,11 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+# Test artifacts
+coverage/
+playwright-report/
+test-results/
+playwright/.cache/
+node_modules/
+dist/
+coverage/
