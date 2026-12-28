@@ -9,7 +9,6 @@ import {
 } from "../utils/validateCompany";
 
 export async function loadCompanies(): Promise<Company[]> {
-
   const response = await fetch(
     `${import.meta.env.BASE_URL}data/companies.csv`
   );
@@ -26,9 +25,11 @@ export async function loadCompanies(): Promise<Company[]> {
     transformHeader: (header) => header.trim(),
   });
 
-  if (parsed.errors.length > 0) {
+  const parsingError = parsed.errors[0];
+
+  if (parsingError) {
     throw new Error(
-      `CSV parsing failed: ${parsed.errors[0].message}`
+      `CSV parsing failed: ${parsingError.message}`
     );
   }
 
@@ -48,7 +49,6 @@ export async function loadCompanies(): Promise<Company[]> {
   const companyNumbers = new Set<string>();
 
   for (const [index, row] of parsed.data.entries()) {
-
     try {
       const company = validateCompany(row);
 
@@ -60,13 +60,18 @@ export async function loadCompanies(): Promise<Company[]> {
 
       companyNumbers.add(company.company_number);
       companies.push(company);
-
     } catch (error) {
-
       const message =
-        error instanceof Error ? error.message : "Invalid data";
+        error instanceof Error
+          ? error.message
+          : "Invalid data";
 
-      throw new Error(`CSV record ${index + 1}: ${message}`);
+      throw new Error(
+        `CSV record ${index + 1}: ${message}`,
+        {
+          cause: error,
+        }
+      );
     }
   }
 

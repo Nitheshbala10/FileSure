@@ -22,5 +22,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "tests", "tests", "tests", "src/App.tsx", "src/main.tsx"]
+  "include": ["src", "src/tests", "src/tests", "src/tests", "src/App.tsx", "src/main.tsx"]
 }
